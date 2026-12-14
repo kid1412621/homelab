@@ -15,6 +15,7 @@ resources:
   - homeassistant
   - homarr
   - tracearr
+  - feishin
 
 labels:
   - includeSelectors: true

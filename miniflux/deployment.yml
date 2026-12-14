@@ -4,6 +4,8 @@ metadata:
   name: miniflux
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: miniflux
@@ -53,7 +55,7 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 10
         - name: postgres
-          image: postgres:alpine
+          image: postgres:18.7-alpine
           envFrom:
             - secretRef:
                 name: postgres-secret

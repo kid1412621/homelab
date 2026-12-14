@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  annotations:
+    keel.sh/policy: none
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: feishin
+  template:
+    metadata:
+      labels:
+        app: feishin
+    spec:
+      containers:
+        - name: feishin
+          image: ghcr.io/jeffvli/feishin:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 9180
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
