@@ -9,10 +9,6 @@ resources:
   - ../base
 generatorOptions:
   disableNameSuffixHash: true
-secretGenerator:
-  - name: opengym-bootstrap
-    envs:
-      - .env
 configMapGenerator:
   - name: app-config
     literals:

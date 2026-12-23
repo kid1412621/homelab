@@ -21,49 +21,10 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
-      initContainers:
-        - name: bootstrap-secret
-          image: ghcr.io/duartesantos8/opengym-api:1.4.7
-          command:
-            - /bin/sh
-            - -ec
-            - |
-              if [ ! -e /data/secret ]; then
-                case "$BOOTSTRAP_SECRET" in
-                  *[!0-9a-fA-F]*) exit 1 ;;
-                esac
-                test "${#BOOTSTRAP_SECRET}" -eq 64
-                umask 077
-                printf '%s' "$BOOTSTRAP_SECRET" > /data/.bootstrap-secret
-                mv /data/.bootstrap-secret /data/secret
-              fi
-          env:
-            - name: BOOTSTRAP_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: opengym-bootstrap
-                  key: SESSION_SECRET
-          volumeMounts:
-            - name: data
-              mountPath: /data
-          securityContext: &asNode
-            runAsNonRoot: true
-            runAsUser: 1000
-            runAsGroup: 1000
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-          resources:
-            requests:
-              cpu: 10m
-              memory: 16Mi
-            limits:
-              cpu: 100m
-              memory: 64Mi
       containers:
         - name: api
-          image: ghcr.io/duartesantos8/opengym-api:1.4.7
+          image: ghcr.io/duartesantos8/opengym-api:latest
+          imagePullPolicy: Always
           envFrom:
             - configMapRef:
                 name: app-config
@@ -84,7 +45,14 @@ spec:
               path: /api/config
               port: 3000
             initialDelaySeconds: 20
-          securityContext: *asNode
+          securityContext: &asNode
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           resources:
             requests:
               cpu: 50m
@@ -93,7 +61,8 @@ spec:
               cpu: "1"
               memory: 512Mi
         - name: web
-          image: ghcr.io/duartesantos8/opengym-web:1.4.7
+          image: ghcr.io/duartesantos8/opengym-web:latest
+          imagePullPolicy: Always
           env:
             - name: NGINX_PORT
               value: "8080"
@@ -128,7 +97,8 @@ spec:
               cpu: 500m
               memory: 256Mi
         - name: mcp
-          image: ghcr.io/duartesantos8/opengym-mcp:1.4.7
+          image: ghcr.io/duartesantos8/opengym-mcp:latest
+          imagePullPolicy: Always
           command:
             - /bin/sh
             - -c
