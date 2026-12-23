@@ -1,0 +1,66 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: opengym
+resources:
+  - namespace.yml
+  - pvc.yml
+  - deployment.yml
+  - service.yml
+  - ../base
+generatorOptions:
+  disableNameSuffixHash: true
+secretGenerator:
+  - name: opengym-bootstrap
+    envs:
+      - .env
+configMapGenerator:
+  - name: app-config
+    literals:
+      - RP_ID=opengym.wan-domain
+      - ORIGIN=https://opengym.wan-domain
+      - INVITE_ONLY=1
+      - FIRST_USER_ADMIN=1
+      - ALLOW_GUEST=0
+      - API_TOKENS=1
+      - MCP=on
+      - TZ=Asia/Shanghai
+patches:
+  - target:
+      kind: HTTPRoute
+      name: http-route
+    patch: |
+      - op: remove
+        path: /spec/hostnames/0
+      - op: replace
+        path: /spec/rules/0/backendRefs/0/port
+        value: 80
+replacements:
+  - source:
+      kind: ConfigMap
+      name: domain-config
+      fieldPath: data.WAN_DOMAIN
+    targets:
+      - select:
+          kind: ConfigMap
+          name: app-config
+        fieldPaths:
+          - data.RP_ID
+          - data.ORIGIN
+        options:
+          delimiter: .
+          index: 1
+  - source:
+      kind: ConfigMap
+      name: app-config
+      fieldPath: data.RP_ID
+    targets:
+      - select:
+          kind: HTTPRoute
+          name: http-route
+        fieldPaths:
+          - spec.hostnames.0
+labels:
+  - includeSelectors: true
+    pairs:
+      app: opengym
+      app.kubernetes.io/managed-by: kustomize

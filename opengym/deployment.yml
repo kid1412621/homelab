@@ -1,0 +1,174 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opengym
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: opengym
+  template:
+    metadata:
+      labels:
+        app: opengym
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: bootstrap-secret
+          image: ghcr.io/duartesantos8/opengym-api:1.4.7
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              if [ ! -e /data/secret ]; then
+                case "$BOOTSTRAP_SECRET" in
+                  *[!0-9a-fA-F]*) exit 1 ;;
+                esac
+                test "${#BOOTSTRAP_SECRET}" -eq 64
+                umask 077
+                printf '%s' "$BOOTSTRAP_SECRET" > /data/.bootstrap-secret
+                mv /data/.bootstrap-secret /data/secret
+              fi
+          env:
+            - name: BOOTSTRAP_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: opengym-bootstrap
+                  key: SESSION_SECRET
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          securityContext: &asNode
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+      containers:
+        - name: api
+          image: ghcr.io/duartesantos8/opengym-api:1.4.7
+          envFrom:
+            - configMapRef:
+                name: app-config
+          env:
+            - name: DATA_DIR
+              value: /data
+            - name: PORT
+              value: "3000"
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+          livenessProbe:
+            httpGet:
+              path: /api/config
+              port: 3000
+            initialDelaySeconds: 20
+          securityContext: *asNode
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+        - name: web
+          image: ghcr.io/duartesantos8/opengym-web:1.4.7
+          env:
+            - name: NGINX_PORT
+              value: "8080"
+            - name: BACKEND
+              value: "127.0.0.1"
+            - name: MCP_BACKEND
+              value: "127.0.0.1"
+          ports:
+            - name: web
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: web
+          livenessProbe:
+            httpGet:
+              path: /
+              port: web
+            initialDelaySeconds: 15
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 101
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+        - name: mcp
+          image: ghcr.io/duartesantos8/opengym-mcp:1.4.7
+          command:
+            - /bin/sh
+            - -c
+            - |
+              # Forward SIGTERM to Node even though the container's PID 1 ignores it by default.
+              node src/http.js &
+              child=$!
+              trap 'kill "$child" 2>/dev/null || true; wait "$child"; exit 0' TERM INT
+              wait "$child"
+          env:
+            - name: ORIGIN
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: ORIGIN
+            - name: OPENGYM_API_URL
+              value: http://127.0.0.1:3000
+            - name: TZ
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: TZ
+          readinessProbe:
+            httpGet:
+              path: /mcp/health
+              port: 3100
+          livenessProbe:
+            httpGet:
+              path: /mcp/health
+              port: 3100
+            initialDelaySeconds: 15
+          securityContext: *asNode
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: opengym-data

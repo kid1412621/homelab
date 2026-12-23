@@ -16,6 +16,7 @@ resources:
   - homarr
   - tracearr
   - feishin
+  - opengym
 
 labels:
   - includeSelectors: true
