@@ -8,7 +8,16 @@ resources:
   - pvc.yml
   - service.yml
   - namespace.yml
+  - httproute.yml
   - ../base
+
+patches:
+  - target:
+      kind: HTTPRoute
+      name: http-route
+    patch: |-
+      - op: remove
+        path: /spec/hostnames/1
 
 configMapGenerator:
   - name: app-config
@@ -76,9 +85,9 @@ replacements:
     targets:
       - select:
           kind: HTTPRoute
-          name: http-route
+          name: wan-route
         fieldPaths:
-          - spec.hostnames.1
+          - spec.hostnames.0
   - source:
       kind: ConfigMap
       name: app-config
@@ -87,6 +96,11 @@ replacements:
       - select:
           kind: HTTPRoute
           name: http-route
+        fieldPaths:
+          - spec.rules.0.backendRefs.0.port
+      - select:
+          kind: HTTPRoute
+          name: wan-route
         fieldPaths:
           - spec.rules.0.backendRefs.0.port
 
