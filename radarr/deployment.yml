@@ -46,10 +46,8 @@ spec:
           volumeMounts:
             - mountPath: /config
               name: config
-            - mountPath: /vault
-              name: vault
-            - mountPath: /archive
-              name: archive
+            - mountPath: /vault/movie
+              name: vault-movie
             - mountPath: /downloads
               name: downloads
       restartPolicy: Always
@@ -61,11 +59,7 @@ spec:
           hostPath:
             path: /replace/downloads
             type: Directory
-        - name: vault
+        - name: vault-movie
           hostPath:
-            path: /mnt/vault
-            type: Directory
-        - name: archive
-          hostPath:
-            path: /mnt/archive
+            path: /mnt/vault/movie
             type: Directory

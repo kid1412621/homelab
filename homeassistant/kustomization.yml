@@ -17,9 +17,6 @@ configMapGenerator:
       - APP_PORT=8123
       - LAN_HOST=app-name.lan-domain
       - WAN_HOST=app-name.wan-domain
-  - name: homeassistant-config
-    files:
-      - configuration.yaml
 
 replacements:
   - source:

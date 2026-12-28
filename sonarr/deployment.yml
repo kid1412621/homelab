@@ -46,12 +46,13 @@ spec:
           volumeMounts:
             - mountPath: /config
               name: config
-            - mountPath: /vault
-              name: vault
+            - mountPath: /vault/tv
+              name: vault-tv
             - mountPath: /tv
               name: tv
             - mountPath: /archive
               name: archive
+              readOnly: true
             - mountPath: /downloads
               name: downloads
       restartPolicy: Always
@@ -63,9 +64,9 @@ spec:
           hostPath:
             path: /replace/downloads
             type: Directory
-        - name: vault
+        - name: vault-tv
           hostPath:
-            path: /mnt/vault
+            path: /mnt/vault/tv
             type: Directory
         - name: archive
           hostPath:

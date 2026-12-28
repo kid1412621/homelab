@@ -12,6 +12,7 @@ generatorOptions:
 configMapGenerator:
   - name: app-config
     literals:
+      - LAN_HOST=opengym.lan-domain
       - RP_ID=opengym.wan-domain
       - ORIGIN=https://opengym.wan-domain
       - INVITE_ONLY=1
@@ -25,12 +26,23 @@ patches:
       kind: HTTPRoute
       name: http-route
     patch: |
-      - op: remove
-        path: /spec/hostnames/0
       - op: replace
         path: /spec/rules/0/backendRefs/0/port
         value: 80
 replacements:
+  - source:
+      kind: ConfigMap
+      name: domain-config
+      fieldPath: data.LAN_DOMAIN
+    targets:
+      - select:
+          kind: ConfigMap
+          name: app-config
+        fieldPaths:
+          - data.LAN_HOST
+        options:
+          delimiter: .
+          index: 1
   - source:
       kind: ConfigMap
       name: domain-config
@@ -48,13 +60,23 @@ replacements:
   - source:
       kind: ConfigMap
       name: app-config
-      fieldPath: data.RP_ID
+      fieldPath: data.LAN_HOST
     targets:
       - select:
           kind: HTTPRoute
           name: http-route
         fieldPaths:
           - spec.hostnames.0
+  - source:
+      kind: ConfigMap
+      name: app-config
+      fieldPath: data.RP_ID
+    targets:
+      - select:
+          kind: HTTPRoute
+          name: http-route
+        fieldPaths:
+          - spec.hostnames.1
 labels:
   - includeSelectors: true
     pairs:

@@ -48,18 +48,25 @@ spec:
               name: config
             - mountPath: /tv
               name: tv
-            - mountPath: /vault
-              name: vault
+            - mountPath: /vault/movie
+              name: vault-movie
+            - mountPath: /vault/tv
+              name: vault-tv
             - mountPath: /archive
               name: archive
+              readOnly: true
       restartPolicy: Always
       volumes:
         - name: config
           persistentVolumeClaim:
             claimName: config
-        - name: vault
+        - name: vault-movie
           hostPath:
-            path: /mnt/vault
+            path: /mnt/vault/movie
+            type: Directory
+        - name: vault-tv
+          hostPath:
+            path: /mnt/vault/tv
             type: Directory
         - name: archive
           hostPath:

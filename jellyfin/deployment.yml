@@ -46,8 +46,13 @@ spec:
               name: cache
             - mountPath: /archive
               name: archive
-            - mountPath: /vault
-              name: vault
+              readOnly: true
+            - mountPath: /vault/movie
+              name: vault-movie
+            - mountPath: /vault/tv
+              name: vault-tv
+            - mountPath: /vault/music
+              name: vault-music
             - mountPath: /tv
               name: tv
       restartPolicy: Always
@@ -62,9 +67,17 @@ spec:
           hostPath:
             path: /mnt/archive
             type: Directory
-        - name: vault
+        - name: vault-movie
           hostPath:
-            path: /mnt/vault
+            path: /mnt/vault/movie
+            type: Directory
+        - name: vault-tv
+          hostPath:
+            path: /mnt/vault/tv
+            type: Directory
+        - name: vault-music
+          hostPath:
+            path: /mnt/vault/music
             type: Directory
         - name: tv
           hostPath:

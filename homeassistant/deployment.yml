@@ -9,6 +9,9 @@ metadata:
     keel.sh/trigger: poll
 spec:
   replicas: 1
+  # Only one instance can own host port 8123 and the /config database.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: homeassistant
@@ -55,9 +58,6 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
-            - name: homeassistant-config-volume
-              mountPath: /config/configuration.yaml
-              subPath: configuration.yaml
             - name: localtime
               mountPath: /etc/localtime
               readOnly: true
@@ -68,9 +68,6 @@ spec:
         - name: config
           persistentVolumeClaim:
             claimName: config
-        - name: homeassistant-config-volume
-          configMap:
-            name: homeassistant-config
         - name: localtime
           hostPath:
             path: /etc/localtime
