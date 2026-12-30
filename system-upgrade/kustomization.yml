@@ -5,3 +5,14 @@ resources:
   - https://github.com/rancher/system-upgrade-controller/releases/latest/download/system-upgrade-controller.yaml
   - plans.yml
   - lease-monitor-cronjob.yml
+
+# Keep the cordon job's kubectl within one minor of the API server.
+patches:
+  - target:
+      kind: ConfigMap
+      name: default-controller-env
+      namespace: system-upgrade
+    patch: |-
+      - op: replace
+        path: /data/SYSTEM_UPGRADE_JOB_KUBECTL_IMAGE
+        value: registry.k8s.io/kubectl:v1.37.4
