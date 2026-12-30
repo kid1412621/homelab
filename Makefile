@@ -1,6 +1,6 @@
 # Makefile for Homelab Kubernetes configurations
 
-.PHONY: apply dry-run delete verify help
+.PHONY: apply dry-run delete verify help dns
 
 # Default target
 help:
@@ -11,9 +11,19 @@ help:
 	@echo "  verify    - Verify all configurations can be built (kubectl kustomize .)"
 	@echo ""
 	@echo "Individual components:"
+	@echo "  dns           - Install or update the private Tailscale DNS service on this host"
 	@echo "  apply-traefik - Apply only Traefik configuration"
 	@echo "  apply-keel    - Apply only Keel configuration"
 	@echo "  apply-apps    - Apply all application configurations"
+
+# Host service, independent of Kubernetes
+dns: tailscale/dns.service
+	sudo systemd-analyze verify "$<"
+	sudo install -m 0644 "$<" /etc/systemd/system/dns.service
+	sudo systemctl daemon-reload
+	sudo systemctl enable dns.service
+	sudo systemctl restart dns.service
+	systemctl is-active dns.service
 
 # Apply all configurations
 apply:

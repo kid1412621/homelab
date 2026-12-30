@@ -1,0 +1,20 @@
+[Unit]
+Description=Private homelab DNS on the Tailscale interface
+After=tailscaled.service
+Wants=tailscaled.service
+
+[Service]
+Type=simple
+# Match base/.env LAN_DOMAIN and the NUC's stable tailscale ip -4.
+ExecStart=/usr/bin/dnsmasq --keep-in-foreground --conf-file=/dev/null --pid-file= \
+    --interface=tailscale0 --except-interface=lo --bind-dynamic \
+    --no-resolv --no-hosts --local-ttl=60 --local=/nuc.lan/ --address=/nuc.lan/100.122.2.79
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
